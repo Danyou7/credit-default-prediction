@@ -1,0 +1,31 @@
+# Data: raw is read-only and large; generated data is reproducible via `make`
+data/raw/*
+data/interim/*
+data/processed/*
+!data/*/.gitkeep
+
+# Experiment tracking
+mlruns/
+mlartifacts/
+catboost_info/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Assistant instructions (kept local)
+CLAUDE.md

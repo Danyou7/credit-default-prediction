@@ -1,0 +1,63 @@
+# Single source of truth for paths, seeds, and business assumptions.
+# Code in src/ must read values from here instead of hardcoding them.
+
+seed: 42
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  sql: sql
+  figures: reports/figures
+  feature_table: data/processed/features.parquet
+  split_indices: data/interim/split_indices.parquet  # hold-out flag + CV fold id per SK_ID_CURR
+
+data:
+  id_col: SK_ID_CURR
+  target_col: TARGET
+  # Known anomalies -> converted to NaN, with a separate flag column.
+  anomalies:
+    DAYS_EMPLOYED: 365243
+  # Decision (option C, 2026-11-24): sensitive columns are kept in the feature table for the
+  # fairness analysis but never used as model input. Proxies stay in the main model; a second
+  # model without them is trained in week 5 to measure the Gini lost vs. the fairness gained.
+  # Document in README.
+  sensitive_cols:
+    - CODE_GENDER
+    - DAYS_BIRTH
+  # Strongest proxies measured on the dev set (Spearman |rho| with age ~0.6, gender AUC up to 0.69).
+  # Dropped ONLY in the week-5 comparison model.
+  proxy_cols:
+    - EXT_SOURCE_1
+    - DAYS_EMPLOYED_ANOM
+    - FLAG_EMP_PHONE
+    - NAME_INCOME_TYPE
+
+split:
+  test_size: 0.2       # hold-out, stratified, used exactly once at the end
+  n_folds: 5           # stratified CV, same folds for every model
+
+models:
+  # Stage 1 screening: all models with default parameters.
+  screening:
+    - logistic_regression
+    - decision_tree
+    - random_forest
+    - xgboost
+    - lightgbm
+    - catboost
+  imbalance_strategy: class_weight   # class_weight | scale_pos_weight; SMOTE only as a side experiment
+
+tuning:
+  n_trials: 50          # same Optuna budget for every tuned model
+  n_models_to_tune: 4   # top 3-4 from screening
+
+costs:
+  # Decision (option C): main ratio FN:FP = 5:1, plus sensitivity analysis. Document in README.
+  cost_fp: 1.0   # rejecting a good customer (lost revenue)
+  cost_fn: 5.0   # approving a customer who defaults (credit loss)
+  sensitivity_ratios: [3, 5, 10]   # cost_fn / cost_fp values to re-run the threshold analysis with
+
+mlflow:
+  tracking_uri: mlruns
+  experiment_name: credit-default
