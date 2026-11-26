@@ -116,6 +116,21 @@ def feature_columns(df: pd.DataFrame, cfg: dict) -> list[str]:
     return [c for c in df.columns if c not in drop]
 
 
+def build_model(
+    name: str,
+    cfg: dict,
+    y_train: pd.Series,
+    params: dict | None = None,
+    memory: str | None = None,
+) -> Pipeline:
+    """Registry pipeline with hyperparameters set; XGBoost gets scale_pos_weight from y_train."""
+    model = REGISTRY[name](cfg["seed"])
+    model.set_params(memory=memory, **{f"clf__{key}": v for key, v in (params or {}).items()})
+    if name == "xgboost":
+        model.set_params(clf__scale_pos_weight=(y_train == 0).sum() / (y_train == 1).sum())
+    return model
+
+
 def cross_validate(
     name: str,
     df: pd.DataFrame,
@@ -137,10 +152,7 @@ def cross_validate(
     rows = []
     for step, k in enumerate(sorted(df["fold"].unique())):
         train, valid = df["fold"] != k, df["fold"] == k
-        model = REGISTRY[name](cfg["seed"])
-        model.set_params(memory=memory, **{f"clf__{key}": v for key, v in (params or {}).items()})
-        if name == "xgboost":
-            model.set_params(clf__scale_pos_weight=(y[train] == 0).sum() / (y[train] == 1).sum())
+        model = build_model(name, cfg, y[train], params, memory)
         start = time.perf_counter()
         model.fit(X[train], y[train])
         fit_seconds = time.perf_counter() - start

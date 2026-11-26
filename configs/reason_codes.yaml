@@ -1,0 +1,52 @@
+# Reason codes: groups of model features explained to the applicant in plain language.
+# SHAP contributions are summed per group, so correlated features (EXT_SOURCE_1/2/3, the many
+# late-payment columns) become ONE reason instead of three near-duplicate ones.
+# Rules are checked in order; the first regex that fully matches a feature name wins.
+# show: false = still counted (and reported internally), but never given as a reason to the
+# applicant, because it is not something they can understand or act on, or it should not be
+# used to justify a rejection (e.g. defaults in the social circle, education).
+
+- code: EXTERNAL_SCORE
+  show: true
+  text: "Skor kredit Anda dari lembaga informasi kredit eksternal masih rendah."
+  pattern: "EXT_SOURCE_.*"
+
+- code: PAYMENT_HISTORY
+  show: true
+  text: "Ada riwayat keterlambatan atau tunggakan pembayaran pada pinjaman sebelumnya."
+  pattern: "INST_.*|POS_DPD.*|POS_LOANS_EVER_DPD_DEF|CC_DPD.*|CC_BELOW_MIN_PAY_SHARE|BB_DPD.*|BB_MAX_DPD_LEVEL|BB_LOANS_EVER_DPD|BUREAU_OVERDUE.*|BUREAU_MAX_OVERDUE_EVER|BUREAU_BAD_STATUS_COUNT|BUREAU_PROLONG_SUM"
+
+- code: DEBT_BURDEN
+  show: true
+  text: "Total cicilan dan utang aktif Anda tergolong tinggi dibanding pendapatan."
+  pattern: "AMT_INCOME_TOTAL|ANNUITY_INCOME_RATIO|CREDIT_INCOME_RATIO|INCOME_PER_FAMILY_MEMBER|BUREAU_ACTIVE_.*|BUREAU_CREDIT_SUM|POS_ACTIVE_.*|CC_UTIL.*|CC_BALANCE_MEAN|CC_LIMIT_MAX|PREV_LAST_DUE_PLANNED_MAX|PREV_APPROVED_ANNUITY_MEAN"
+
+- code: LOAN_TERMS
+  show: true
+  text: "Nilai, tenor, atau uang muka pinjaman yang diajukan kurang sesuai dengan harga barang dan kemampuan bayar."
+  pattern: "AMT_CREDIT|AMT_ANNUITY|AMT_GOODS_PRICE|ANNUITY_CREDIT_RATIO|CREDIT_GOODS_RATIO|NAME_CONTRACT_TYPE"
+
+- code: EMPLOYMENT
+  show: true
+  text: "Masa kerja di pekerjaan Anda saat ini masih singkat atau sumber penghasilan kurang stabil."
+  pattern: "DAYS_EMPLOYED.*|OCCUPATION_TYPE|ORGANIZATION_TYPE|NAME_INCOME_TYPE|FLAG_EMP_PHONE|FLAG_WORK_PHONE"
+
+- code: CREDIT_SEEKING
+  show: true
+  text: "Anda cukup sering mengajukan kredit belakangan ini, atau sebagian pengajuan sebelumnya ditolak."
+  pattern: "PREV_.*|AMT_REQ_CREDIT_BUREAU_.*|BUREAU_LOAN_COUNT|BUREAU_DAYS_CREDIT_.*|BUREAU_CREDIT_TYPE_NUNIQUE|BB_LOAN_COUNT|BB_PAYMENT_MONTHS_SUM|CC_CARD_COUNT|CC_MONTHS_COUNT|CC_ATM_DRAWING_SHARE|CC_DRAWINGS_CNT_MEAN|POS_LOAN_COUNT|POS_MONTHS_SUM|POS_COMPLETED_SHARE"
+
+- code: PROFILE_STABILITY
+  show: true
+  text: "Data domisili, identitas, atau kontak Anda baru berubah atau berbeda dengan lokasi kerja."
+  pattern: "DAYS_REGISTRATION|DAYS_ID_PUBLISH|DAYS_LAST_PHONE_CHANGE|FLAG_MOBIL|FLAG_CONT_MOBILE|FLAG_PHONE|FLAG_EMAIL|REG_.*|LIVE_.*|REGION_.*"
+
+- code: ASSETS_HOUSEHOLD
+  show: true
+  text: "Kepemilikan aset (rumah atau kendaraan) masih terbatas atau jumlah tanggungan keluarga cukup banyak."
+  pattern: "FLAG_OWN_.*|OWN_CAR_AGE|NAME_HOUSING_TYPE|CNT_CHILDREN|CNT_FAM_MEMBERS|NAME_FAMILY_STATUS|.*_(AVG|MODE|MEDI)"
+
+- code: OTHER
+  show: false
+  text: "Faktor lain dari data aplikasi."
+  pattern: "NAME_EDUCATION_TYPE|.*_SOCIAL_CIRCLE|FLAG_DOCUMENT_.*|WEEKDAY_APPR_PROCESS_START|HOUR_APPR_PROCESS_START|NAME_TYPE_SUITE"

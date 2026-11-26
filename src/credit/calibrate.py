@@ -24,10 +24,22 @@ from credit.features import ROOT, load_config
 from credit.models import start_mlflow
 
 
-def _platt(p_fit: np.ndarray, y_fit: np.ndarray, p_apply: np.ndarray) -> np.ndarray:
+def _logit(p: np.ndarray) -> np.ndarray:
+    return logit(np.clip(p, 1e-6, 1 - 1e-6)).reshape(-1, 1)
+
+
+def fit_platt(p: np.ndarray, y: np.ndarray) -> LogisticRegression:
     """Platt scaling: a 1-feature logistic regression on the logit of the score."""
-    z = lambda p: logit(np.clip(p, 1e-6, 1 - 1e-6)).reshape(-1, 1)
-    return LogisticRegression().fit(z(p_fit), y_fit).predict_proba(z(p_apply))[:, 1]
+    return LogisticRegression().fit(_logit(p), y)
+
+
+def apply_platt(platt: LogisticRegression, p: np.ndarray) -> np.ndarray:
+    """Calibrated PD from raw scores."""
+    return platt.predict_proba(_logit(p))[:, 1]
+
+
+def _platt(p_fit: np.ndarray, y_fit: np.ndarray, p_apply: np.ndarray) -> np.ndarray:
+    return apply_platt(fit_platt(p_fit, y_fit), p_apply)
 
 
 def _isotonic(p_fit: np.ndarray, y_fit: np.ndarray, p_apply: np.ndarray) -> np.ndarray:

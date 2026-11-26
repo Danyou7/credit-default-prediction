@@ -70,6 +70,12 @@ final_model:
   # Logistic regression stays as the explainability benchmark in week 5.
   model: xgboost
   calibration: platt
+  path: data/interim/final_model.joblib   # pipeline + Platt + threshold, refit on the whole dev set
+
+explain:
+  shap_sample: 10000   # dev rows explained for the global SHAP plots (TreeSHAP cost grows with rows)
+  top_features: 20     # features shown in the global plots
+  top_reasons: 3       # reasons returned per rejected applicant
 
 costs:
   # Decision (option C): main ratio FN:FP = 5:1, plus sensitivity analysis. Document in README.
