@@ -11,12 +11,20 @@ Per group:
 - gini: does the model rank equally well inside the group?
 """
 
-import joblib
-import numpy as np
-import pandas as pd
+import ast
+import sys
 
-from credit.evaluate import gini
+import joblib
+import mlflow
+import pandas as pd
+from sklearn.metrics import brier_score_loss
+
+from credit.calibrate import cross_fit
+from credit.data import load_dev
+from credit.evaluate import gini, threshold_metrics, total_cost
 from credit.features import ROOT, load_config
+from credit.models import feature_columns, log_cv_run, start_mlflow
+from credit.threshold import best_threshold
 
 
 def group_metrics(y: pd.Series, p: pd.Series, groups: pd.Series, threshold: float) -> pd.DataFrame:
@@ -43,19 +51,13 @@ def group_metrics(y: pd.Series, p: pd.Series, groups: pd.Series, threshold: floa
     return out
 
 
-def run_fairness(cfg: dict) -> pd.DataFrame:
-    """Fairness table of the final model for gender and age bands; saved to reports/."""
-    id_col, target = cfg["data"]["id_col"], cfg["data"]["target_col"]
-    final, fair = cfg["final_model"], cfg["fairness"]
-    oof = pd.read_parquet(
-        ROOT / cfg["paths"]["oof"] / f"calibrated_{final['model']}_{final['calibration']}.parquet"
-    )
+def fairness_table(cfg: dict, oof: pd.DataFrame, threshold: float) -> pd.DataFrame:
+    """group_metrics for every sensitive attribute; `oof` has id, target and calibrated p."""
+    id_col, target, fair = cfg["data"]["id_col"], cfg["data"]["target_col"], cfg["fairness"]
     sens = pd.read_parquet(
         ROOT / cfg["paths"]["feature_table"], columns=[id_col, *cfg["data"]["sensitive_cols"]]
     )
     df = oof.merge(sens, on=id_col, how="left", validate="one_to_one")
-    threshold = joblib.load(ROOT / final["path"])["threshold"]
-
     age = -df["DAYS_BIRTH"] / 365.25
     bins = fair["age_bins"]
     labels = [f"{a}-{b - 1}" for a, b in zip(bins[:-1], bins[1:])]
@@ -69,10 +71,77 @@ def run_fairness(cfg: dict) -> pd.DataFrame:
         tables.append(t.assign(attribute=attr).reset_index().set_index(["attribute", "group"]))
     result = pd.concat(tables)
     result["passes_four_fifths"] = result["approval_ratio"] >= fair["min_ratio"]
+    return result
+
+
+def run_fairness(cfg: dict) -> pd.DataFrame:
+    """Fairness table of the final model for gender and age bands; saved to reports/."""
+    final = cfg["final_model"]
+    oof = pd.read_parquet(
+        ROOT / cfg["paths"]["oof"] / f"calibrated_{final['model']}_{final['calibration']}.parquet"
+    )
+    threshold = joblib.load(ROOT / final["path"])["threshold"]
+    result = fairness_table(cfg, oof, threshold)
     result.to_csv(ROOT / cfg["paths"]["reports"] / "fairness_results.csv")
     return result
 
 
+def run_proxy_comparison(cfg: dict) -> pd.DataFrame:
+    """Final model vs the same model without proxy features: Gini, cost and fairness.
+
+    Same tuned params, same folds, same calibration and threshold rule, so the only change is
+    the inputs. Not re-tuned: the question is what the proxies themselves contribute.
+    """
+    target, final, costs = cfg["data"]["target_col"], cfg["final_model"], cfg["costs"]
+    name = final["model"]
+    df = load_dev(cfg)
+    proxies = cfg["data"]["proxy_cols"]
+    columns = [c for c in feature_columns(df, cfg) if c not in proxies]
+    tuned = pd.read_csv(ROOT / cfg["paths"]["reports"] / "tuning_results.csv").set_index("model")
+    params = ast.literal_eval(tuned.loc[name, "best_params"])
+    start_mlflow(cfg)
+    with mlflow.start_run(run_name=f"no_proxy_{name}"):
+        log_cv_run(name, "no_proxy", df, cfg, columns, params, {"dropped": ",".join(proxies)})
+
+    rows, fair = [], {}
+    for label, stage in [("with_proxies", "tuned"), ("no_proxies", "no_proxy")]:
+        oof = pd.read_parquet(ROOT / cfg["paths"]["oof"] / f"{stage}_{name}.parquet")
+        raw_gini = oof.groupby("fold").apply(
+            lambda g: gini(g[target], g["p"]), include_groups=False
+        )
+        oof = oof.assign(p=cross_fit(oof, target, final["calibration"]))
+        t = best_threshold(oof[target], oof["p"], costs["cost_fp"], costs["cost_fn"])
+        y, p = oof[target].to_numpy(), oof["p"].to_numpy()
+        rows.append(
+            {
+                "model": label,
+                "gini_mean": raw_gini.mean(),
+                "gini_std": raw_gini.std(),
+                "brier": brier_score_loss(y, p),
+                "threshold": t,
+                "cost_per_applicant": total_cost(y, p, t, costs["cost_fp"], costs["cost_fn"])
+                / len(y),
+                **threshold_metrics(y, p, t),
+            }
+        )
+        fair[label] = fairness_table(cfg, oof, t)
+        fair[label + "_gini_by_fold"] = raw_gini
+
+    diff = fair["no_proxies_gini_by_fold"] - fair["with_proxies_gini_by_fold"]
+    print(f"    Gini change per fold: {diff.round(4).tolist()}, mean {diff.mean():+.4f}")
+    summary = pd.DataFrame(rows).set_index("model")
+    cols = ["approval_rate", "approval_ratio", "fpr", "mean_pd", "default_rate", "gini"]
+    side = pd.concat({k: fair[k][cols] for k in ("with_proxies", "no_proxies")}, axis=1)
+    summary.to_csv(ROOT / cfg["paths"]["reports"] / "proxy_comparison.csv")
+    side.to_csv(ROOT / cfg["paths"]["reports"] / "proxy_fairness.csv")
+    print(summary.round(4).T.to_string())
+    print(side.round(3).to_string())
+    return side
+
+
 if __name__ == "__main__":
-    pd.set_option("display.width", 200)
-    print(run_fairness(load_config()).round(3).to_string())
+    pd.set_option("display.width", 220)
+    if "--proxy" in sys.argv:
+        run_proxy_comparison(load_config())
+    else:
+        print(run_fairness(load_config()).round(3).to_string())

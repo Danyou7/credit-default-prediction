@@ -29,6 +29,9 @@ data:
     - DAYS_BIRTH
   # Strongest proxies measured on the dev set (Spearman |rho| with age ~0.6, gender AUC up to 0.69).
   # Dropped ONLY in the week-5 comparison model.
+  # Decision (option A, 2026-11-26): proxies STAY in the final model. Dropping them cost
+  # Gini -0.010 (5/5 folds) and +0.9% cost, while the age 20-29 approval ratio only moved
+  # 0.776 -> 0.780 (still < 0.8): age signal is spread over many features. Document in README.
   proxy_cols:
     - EXT_SOURCE_1
     - DAYS_EMPLOYED_ANOM
