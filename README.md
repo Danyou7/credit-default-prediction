@@ -1,13 +1,13 @@
 # Credit Default Prediction & Explainability
 
-Proyek ini memprediksi **probabilitas gagal bayar (PD)** pemohon pinjaman dari data **Home Credit Default Risk** (307 ribu aplikasi, 7 tabel relasional). Tujuannya bukan hanya skor yang tinggi. Model harus **dibandingkan secara adil**, **dikalibrasi** supaya probabilitasnya bisa dipercaya, **dipakai dengan threshold berbasis biaya bisnis**, **dijelaskan** ke nasabah, dan **diaudit fairness-nya**.
+Proyek ini memprediksi **probabilitas gagal bayar (PD)** pemohon pinjaman dari data publik **[Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk)** (Kaggle, 307 ribu aplikasi, 7 tabel relasional). Tujuannya bukan hanya skor yang tinggi. Model harus **dibandingkan secara adil**, **dikalibrasi** supaya probabilitasnya bisa dipercaya, **dipakai dengan threshold berbasis biaya bisnis**, **dijelaskan** ke nasabah, dan **diaudit fairness-nya**.
 
-> **Hasil akhir pada hold-out (61.503 pemohon yang tidak pernah disentuh selama pengembangan)**
+> **Hasil akhir pada hold-out (61 ribu pemohon yang tidak pernah disentuh selama pengembangan)**
 > XGBoost + kalibrasi Platt: **Gini 0.582** (95% CI 0.569–0.595), AUC 0.791, KS 0.443, Brier 0.065.
 > Dengan threshold berbasis biaya, model **menyetujui 87.1%** pemohon, **menurunkan default rate portofolio dari 8.1% ke 5.1%**, dan **memangkas biaya per pemohon 21.7%** dibanding menyetujui semua pemohon.
-> Setiap penolakan disertai **3 alasan dalam bahasa nasabah**.
+> **99.8% penolakan** disertai **3 alasan dalam bahasa nasabah**.
 
-**Stack:** Python · DuckDB (SQL) · scikit-learn · XGBoost / LightGBM / CatBoost · Optuna · MLflow · SHAP · pytest
+**Stack:** Python 3.11 · DuckDB (SQL) · scikit-learn · XGBoost / LightGBM / CatBoost · Optuna · MLflow · SHAP · FastAPI · pytest
 
 ---
 
@@ -136,9 +136,9 @@ Karena PD sudah terkalibrasi, threshold optimal = FP / (FP + FN). Threshold dari
 
 Angka CV berada di dalam interval kepercayaan hold-out, jadi **tidak ada tanda overfitting** dari 200 trial tuning. Kalibrasi dan threshold juga tetap valid di data baru.
 
-## Bonus: API scoring (FastAPI + Docker)
+## Bonus: API scoring (FastAPI)
 
-`POST /score` menerima vektor fitur satu pemohon dan mengembalikan **PD terkalibrasi, keputusan, dan 3 alasan berbahasa nasabah** (~70 ms per permintaan).
+`POST /score` menerima vektor fitur satu pemohon dan mengembalikan **PD terkalibrasi, keputusan, dan 3 alasan berbahasa nasabah** (~70 ms per permintaan). API sudah dites dan berjalan secara lokal. [Dockerfile](Dockerfile) sudah ditulis, tetapi **image-nya belum diuji di container**.
 
 ```json
 {"probability_of_default": 0.2817, "decision": "reject", "threshold": 0.1687,
@@ -156,7 +156,7 @@ Angka CV berada di dalam interval kepercayaan hold-out, jadi **tidak ada tanda o
 ```bash
 python -m credit.explain     # membuat data/interim/final_model.joblib
 make api                     # lokal: http://127.0.0.1:8000/docs
-make docker                  # docker build + run di port 8000
+make docker                  # docker build + run di port 8000 (belum diuji)
 ```
 
 ## Keterbatasan
@@ -168,9 +168,11 @@ make docker                  # docker build + run di port 8000
 
 ## Cara menjalankan
 
+Butuh **Python 3.11+**. Clone repo ini, lalu dari folder utamanya:
+
 ```bash
 pip install -r requirements.txt && pip install -e .
-# unduh data Kaggle ke data/raw/ (lihat data/README.md)
+# unduh data Kaggle ke data/raw/ (lihat data/README.md); data tidak disertakan di repo
 make data       # split hold-out + 5 fold
 make features   # SQL (DuckDB) -> data/processed/features.parquet
 make train      # screening 6 model, MLflow
@@ -196,3 +198,12 @@ tests/            pytest untuk fitur SQL, split, metrik, kalibrasi, threshold, r
 notebooks/        01_eda, 02_model_comparison_report, 03_explainability_fairness (laporan)
 reports/          tabel hasil (csv) + figures/
 ```
+
+## Tentang penulis
+
+**Danu Tirta** · Mahasiswa Sistem Informasi, Universitas Gunadarma. Proyek portofolio untuk posisi magang Data Scientist di perbankan dan fintech.
+
+- LinkedIn: [linkedin.com/in/danu-tirta](https://www.linkedin.com/in/danu-tirta/)
+- Email: [danutirta410@gmail.com](mailto:danutirta410@gmail.com)
+
+Dataset: *Home Credit Default Risk* (Home Credit Group, via Kaggle), dipakai sesuai aturan kompetisi dan tidak didistribusikan ulang di repo ini.
