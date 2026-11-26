@@ -69,7 +69,10 @@ def tune(
     )
 
     def objective(trial: optuna.Trial) -> float:
+        """Mean CV Gini of one sampled parameter set; reports each fold so it can be pruned."""
+
         def report(step: int, running_gini: float) -> None:
+            """Send the running Gini to the pruner and stop the trial if it is clearly worse."""
             trial.report(running_gini, step)
             if trial.should_prune():
                 raise optuna.TrialPruned()

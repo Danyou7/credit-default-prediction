@@ -7,6 +7,8 @@ Proyek ini memprediksi **probabilitas gagal bayar (PD)** pemohon pinjaman dari d
 > Dengan threshold berbasis biaya, model **menyetujui 87.1%** pemohon, **menurunkan default rate portofolio dari 8.1% ke 5.1%**, dan **memangkas biaya per pemohon 21.7%** dibanding menyetujui semua pemohon.
 > **99.8% penolakan** disertai **3 alasan dalam bahasa nasabah**.
 
+**Laporan lengkap:** [02 · perbandingan model, kalibrasi & threshold](notebooks/02_model_comparison_report.ipynb) · [03 · explainability, fairness & hold-out](notebooks/03_explainability_fairness.ipynb) · [01 · EDA](notebooks/01_eda.ipynb)
+
 **Stack:** Python 3.11 · DuckDB (SQL) · scikit-learn · XGBoost / LightGBM / CatBoost · Optuna · MLflow · SHAP · FastAPI · pytest
 
 ---
