@@ -42,13 +42,23 @@ def make_splits(cfg: dict) -> Path:
     return out
 
 
-def load_dev(cfg: dict) -> pd.DataFrame:
-    """Feature table restricted to the development set (hold-out removed), with a `fold` column."""
+def _with_folds(cfg: dict) -> pd.DataFrame:
     id_col = cfg["data"]["id_col"]
     features = pd.read_parquet(ROOT / cfg["paths"]["feature_table"])
     split = pd.read_parquet(ROOT / cfg["paths"]["split_indices"])
-    df = features.merge(split, on=id_col, how="inner", validate="one_to_one")
+    return features.merge(split, on=id_col, how="inner", validate="one_to_one")
+
+
+def load_dev(cfg: dict) -> pd.DataFrame:
+    """Feature table restricted to the development set (hold-out removed), with a `fold` column."""
+    df = _with_folds(cfg)
     return df[df["fold"] != TEST_FOLD].reset_index(drop=True)
+
+
+def load_holdout(cfg: dict) -> pd.DataFrame:
+    """The 20% hold-out test set. Only credit.holdout may call this, exactly once."""
+    df = _with_folds(cfg)
+    return df[df["fold"] == TEST_FOLD].reset_index(drop=True)
 
 
 if __name__ == "__main__":

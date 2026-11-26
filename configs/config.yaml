@@ -80,6 +80,9 @@ explain:
   top_features: 20     # features shown in the global plots
   top_reasons: 3       # reasons returned per rejected applicant
 
+holdout:
+  n_bootstrap: 1000   # resamples for the 95% confidence intervals of the hold-out metrics
+
 fairness:
   age_bins: [20, 30, 40, 50, 60, 70]   # years, from DAYS_BIRTH; left-closed bands
   min_ratio: 0.8   # four-fifths rule: a group's approval rate should be >= 80% of the best group's
