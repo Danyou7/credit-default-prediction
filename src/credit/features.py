@@ -1,11 +1,16 @@
 """Run the SQL feature files against the raw CSVs with DuckDB."""
 
+from __future__ import annotations
+
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import duckdb
 import pandas as pd
 import yaml
+
+if TYPE_CHECKING:  # duckdb is only needed to build features, not to score
+    import duckdb
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_TABLES = [
@@ -26,6 +31,8 @@ def load_config(path: Path = ROOT / "configs" / "config.yaml") -> dict:
 
 def connect(cfg: dict) -> duckdb.DuckDBPyConnection:
     """Open DuckDB with one view per raw CSV, so SQL files can use plain table names."""
+    import duckdb
+
     con = duckdb.connect()
     raw = ROOT / cfg["paths"]["raw"]
     for table in SOURCE_TABLES:

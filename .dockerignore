@@ -1,0 +1,14 @@
+# Only configs/, src/, api/ and the saved model go into the image
+.git
+data/raw
+data/processed
+data/interim/*
+!data/interim/final_model.joblib
+mlruns
+catboost_info
+notebooks
+reports
+tests
+**/__pycache__
+**/.ipynb_checkpoints
+CLAUDE.md

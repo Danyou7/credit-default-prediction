@@ -1,0 +1,15 @@
+# Scoring API only (no training libraries). Model-related versions are pinned to the ones the
+# saved model was trained with: a pickled sklearn/XGBoost pipeline is only guaranteed to load
+# and predict identically with the same versions.
+scikit-learn==1.6.1
+xgboost==3.2.0
+shap==0.51.0
+numpy==2.1.3
+pandas==2.3.0
+scipy==1.15.3
+joblib==1.5.1
+pyyaml==6.0.3
+
+fastapi==0.126.0
+uvicorn==0.38.0
+pydantic==2.12.5

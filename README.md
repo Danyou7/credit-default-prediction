@@ -136,6 +136,29 @@ Karena PD sudah terkalibrasi, threshold optimal = FP / (FP + FN). Threshold dari
 
 Angka CV berada di dalam interval kepercayaan hold-out, jadi **tidak ada tanda overfitting** dari 200 trial tuning. Kalibrasi dan threshold juga tetap valid di data baru.
 
+## Bonus: API scoring (FastAPI + Docker)
+
+`POST /score` menerima vektor fitur satu pemohon dan mengembalikan **PD terkalibrasi, keputusan, dan 3 alasan berbahasa nasabah** (~70 ms per permintaan).
+
+```json
+{"probability_of_default": 0.2817, "decision": "reject", "threshold": 0.1687,
+ "reasons": [
+   {"code": "EXTERNAL_SCORE", "text": "Skor kredit Anda dari lembaga informasi kredit eksternal masih rendah.", "log_odds": 1.165},
+   {"code": "DEBT_BURDEN", "text": "Total cicilan dan utang aktif Anda tergolong tinggi dibanding pendapatan.", "log_odds": 0.714},
+   ...]}
+```
+
+- Model, SHAP explainer, dan reason codes dimuat sekali saat startup. Kode scoring ada di modul ringan [src/credit/scoring.py](src/credit/scoring.py), jadi image tidak membawa MLflow, LightGBM, CatBoost, atau DuckDB.
+- **Validasi input:** nama fitur yang tidak dikenal (termasuk `CODE_GENDER`, karena bukan input model) dan tipe nilai yang salah ditolak dengan HTTP 422. Fitur yang tidak dikirim diperlakukan sebagai missing, sama seperti saat training.
+- Tes memastikan **PD dari API sama persis dengan pipeline offline**. Versi scikit-learn dan XGBoost di [api/requirements.txt](api/requirements.txt) dikunci ke versi saat model dilatih.
+- Batasan: input API adalah vektor fitur hasil pipeline SQL. Di sistem produksi dibutuhkan layanan yang menghitung fitur dari 7 tabel saat pengajuan masuk.
+
+```bash
+python -m credit.explain     # membuat data/interim/final_model.joblib
+make api                     # lokal: http://127.0.0.1:8000/docs
+make docker                  # docker build + run di port 8000
+```
+
 ## Keterbatasan
 
 - Asumsi biaya FN = 5× FP adalah asumsi. Sensitivitasnya ditunjukkan, tetapi angka sebenarnya bergantung pada margin dan *loss given default* bank.
@@ -157,7 +180,7 @@ python -m credit.explain        # model final, SHAP, reason codes
 python -m credit.compare_lr     # SHAP vs logistic regression
 python -m credit.fairness       # audit fairness (--proxy: model tanpa proxy)
 python -m credit.holdout        # evaluasi hold-out, hanya sekali
-pytest                          # 36 tes
+pytest                          # 43 tes
 mlflow ui --backend-store-uri mlruns
 ```
 
@@ -166,8 +189,9 @@ mlflow ui --backend-store-uri mlruns
 ```
 configs/          config.yaml (path, seed, biaya, keputusan), reason_codes.yaml
 sql/              1 file SQL per tabel sumber
-src/credit/       data, features, models, tuning, calibrate, threshold, explain,
+src/credit/       data, features, models, tuning, calibrate, threshold, scoring, explain,
                   compare_lr, fairness, holdout
+api/              FastAPI scoring service (+ Dockerfile di root)
 tests/            pytest untuk fitur SQL, split, metrik, kalibrasi, threshold, reason codes
 notebooks/        01_eda, 02_model_comparison_report, 03_explainability_fairness (laporan)
 reports/          tabel hasil (csv) + figures/

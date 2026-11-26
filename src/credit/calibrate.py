@@ -14,28 +14,13 @@ import matplotlib.pyplot as plt
 import mlflow
 import numpy as np
 import pandas as pd
-from scipy.special import logit
 from sklearn.calibration import CalibrationDisplay
 from sklearn.isotonic import IsotonicRegression
-from sklearn.linear_model import LogisticRegression
 
 from credit.evaluate import score_all
 from credit.features import ROOT, load_config
 from credit.models import start_mlflow
-
-
-def _logit(p: np.ndarray) -> np.ndarray:
-    return logit(np.clip(p, 1e-6, 1 - 1e-6)).reshape(-1, 1)
-
-
-def fit_platt(p: np.ndarray, y: np.ndarray) -> LogisticRegression:
-    """Platt scaling: a 1-feature logistic regression on the logit of the score."""
-    return LogisticRegression().fit(_logit(p), y)
-
-
-def apply_platt(platt: LogisticRegression, p: np.ndarray) -> np.ndarray:
-    """Calibrated PD from raw scores."""
-    return platt.predict_proba(_logit(p))[:, 1]
+from credit.scoring import apply_platt, fit_platt
 
 
 def _platt(p_fit: np.ndarray, y_fit: np.ndarray, p_apply: np.ndarray) -> np.ndarray:

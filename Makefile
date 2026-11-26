@@ -1,4 +1,4 @@
-.PHONY: data features train tune evaluate
+.PHONY: data features train tune evaluate api docker
 
 # One-time setup: pip install -r requirements.txt && pip install -e .
 
@@ -17,3 +17,10 @@ tune:        ## stage-2 Optuna tuning of the top models (resumes from data/inter
 evaluate:    ## cross-fitted calibration, then cost-based threshold of the final model
 	python -m credit.calibrate
 	python -m credit.threshold
+
+api:         ## scoring API on http://127.0.0.1:8000/docs (needs data/interim/final_model.joblib)
+	uvicorn api.main:app --reload
+
+docker:      ## build and run the scoring API image
+	docker build -t credit-scoring .
+	docker run --rm -p 8000:8000 credit-scoring

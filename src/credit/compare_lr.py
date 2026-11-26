@@ -8,7 +8,6 @@ scales differ (LR is uncalibrated).
 """
 
 import ast
-import sys
 
 import matplotlib
 
