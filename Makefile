@@ -14,5 +14,6 @@ train:       ## stage-1 screening, all models with defaults, logged to MLflow
 tune:        ## stage-2 Optuna tuning of the top models (resumes from data/interim/optuna.db)
 	python -m credit.tuning
 
-evaluate:    ## metrics, calibration, cost-based threshold
-	@echo "TODO: evaluate"
+evaluate:    ## cross-fitted calibration, then cost-based threshold of the final model
+	python -m credit.calibrate
+	python -m credit.threshold
