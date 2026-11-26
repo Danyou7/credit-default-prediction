@@ -63,6 +63,14 @@ tuning:
   prune_after_folds: 2
   storage: data/interim/optuna.db   # SQLite, so an interrupted run resumes where it stopped
 
+final_model:
+  # Decision (2026-11-26): tuned LightGBM/XGBoost/CatBoost are tied (Gini gaps < fold std).
+  # XGBoost chosen as tie-breaker: 5x faster scoring (19 vs 96 ms / 1k rows) for the API.
+  # Platt over isotonic: same Brier (0.066), keeps Gini unchanged, only 2 parameters.
+  # Logistic regression stays as the explainability benchmark in week 5.
+  model: xgboost
+  calibration: platt
+
 costs:
   # Decision (option C): main ratio FN:FP = 5:1, plus sensitivity analysis. Document in README.
   cost_fp: 1.0   # rejecting a good customer (lost revenue)
