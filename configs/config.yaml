@@ -11,6 +11,8 @@ paths:
   figures: reports/figures
   feature_table: data/processed/features.parquet
   split_indices: data/interim/split_indices.parquet  # hold-out flag + CV fold id per SK_ID_CURR
+  oof: data/interim/oof              # out-of-fold predictions per model (input for calibration/threshold)
+  reports: reports                   # result tables (csv) committed with the code
 
 data:
   id_col: SK_ID_CURR
@@ -50,7 +52,16 @@ models:
 
 tuning:
   n_trials: 50          # same Optuna budget for every tuned model
-  n_models_to_tune: 4   # top 3-4 from screening
+  # top 4 by screening Gini (reports/screening_results.csv), each beat the next on 5/5 folds
+  models:
+    - lightgbm
+    - catboost
+    - logistic_regression
+    - xgboost
+  # Decision (option B): every trial uses the same 5 folds; MedianPruner stops a trial once its
+  # running mean Gini is below the median of earlier trials. No pruning before this many folds:
+  prune_after_folds: 2
+  storage: data/interim/optuna.db   # SQLite, so an interrupted run resumes where it stopped
 
 costs:
   # Decision (option C): main ratio FN:FP = 5:1, plus sensitivity analysis. Document in README.

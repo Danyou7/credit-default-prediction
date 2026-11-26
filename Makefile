@@ -1,15 +1,18 @@
-.PHONY: data features train evaluate
+.PHONY: data features train tune evaluate
 
-# Targets are placeholders; each one will call a script in src/credit/ once it exists.
+# One-time setup: pip install -r requirements.txt && pip install -e .
 
-data:        ## load raw tables, create hold-out split + CV fold indices
-	@echo "TODO: data"
+data:        ## create hold-out split + CV fold indices (data/interim)
+	python -m credit.data
 
 features:    ## run sql/*.sql via DuckDB, build data/processed feature table
-	python src/credit/features.py
+	python -m credit.features
 
-train:       ## screening + Optuna tuning, logged to MLflow
-	@echo "TODO: train"
+train:       ## stage-1 screening, all models with defaults, logged to MLflow
+	python -m credit.models
+
+tune:        ## stage-2 Optuna tuning of the top models (resumes from data/interim/optuna.db)
+	python -m credit.tuning
 
 evaluate:    ## metrics, calibration, cost-based threshold
 	@echo "TODO: evaluate"
