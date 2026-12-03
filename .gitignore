@@ -26,6 +26,3 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
-
-# Assistant instructions (kept local)
-CLAUDE.md
